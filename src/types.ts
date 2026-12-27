@@ -15,7 +15,7 @@ export type CustoFixo = {
 export type Divida = {
   id: string;
   descricao: string;
-  valorParcela: number; // centavos
+  valorParcela: number;
   parcelasRestantes: number;
   mesPrimeira: string; // "YYYY-MM"
   diaVencimento: number;
@@ -24,16 +24,17 @@ export type Divida = {
 export type Compra = {
   id: string;
   item: string;
-  valorTotal: number; // centavos (se parcelada, valor total)
+  valorTotal: number;
   mes: string; // "YYYY-MM"
   parcelado: boolean;
-  numParcelas: number; // se parcelado
+  numParcelas: number;
   diaVencimento: number;
 };
 
 export type Estado = {
-  saldoInicial: number; // centavos
+  saldoInicial: number;
   ano: number;
+  mesInicio?: string;
   recebimentos: Recebimento[];
   custosFixos: CustoFixo[];
   dividas: Divida[];

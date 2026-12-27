@@ -1,11 +1,17 @@
 import { Estado } from '../types';
+import { mesKey } from './calc';
 
-const KEY = 'orcamento-pessoal-v1';
+const CHAVE = 'orcamento-pessoal-estado';
 
 export function estadoVazio(): Estado {
+  const hoje = new Date();
+  const ano = hoje.getFullYear();
+  const mesAtual = mesKey(ano, hoje.getMonth() + 1);
+
   return {
     saldoInicial: 0,
-    ano: new Date().getFullYear(),
+    ano,
+    mesInicio: mesAtual,
     recebimentos: [],
     custosFixos: [],
     dividas: [],
@@ -15,45 +21,87 @@ export function estadoVazio(): Estado {
 
 export function carregar(): Estado {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(CHAVE);
     if (!raw) return estadoVazio();
     const parsed = JSON.parse(raw) as Estado;
-    // sanitização básica
     return {
-      saldoInicial: Number(parsed.saldoInicial) || 0,
-      ano: Number(parsed.ano) || new Date().getFullYear(),
-      recebimentos: Array.isArray(parsed.recebimentos) ? parsed.recebimentos : [],
-      custosFixos: Array.isArray(parsed.custosFixos) ? parsed.custosFixos : [],
-      dividas: Array.isArray(parsed.dividas) ? parsed.dividas : [],
-      compras: Array.isArray(parsed.compras) ? parsed.compras : [],
+      ...estadoVazio(),
+      ...parsed,
+      recebimentos: parsed.recebimentos ?? [],
+      custosFixos: parsed.custosFixos ?? [],
+      dividas: parsed.dividas ?? [],
+      compras: parsed.compras ?? [],
     };
   } catch {
     return estadoVazio();
   }
 }
 
-export function salvar(e: Estado): void {
-  localStorage.setItem(KEY, JSON.stringify(e));
-}
-
-export function exportar(e: Estado): string {
-  return JSON.stringify(e, null, 2);
-}
-
-export function validarImportacao(texto: string): Estado {
-  const p = JSON.parse(texto);
-  if (typeof p !== 'object' || p === null) throw new Error('JSON inválido');
-  const e: Estado = {
-    saldoInicial: Number(p.saldoInicial) || 0,
-    ano: Number(p.ano) || new Date().getFullYear(),
-    recebimentos: Array.isArray(p.recebimentos) ? p.recebimentos : [],
-    custosFixos: Array.isArray(p.custosFixos) ? p.custosFixos : [],
-    dividas: Array.isArray(p.dividas) ? p.dividas : [],
-    compras: Array.isArray(p.compras) ? p.compras : [],
-  };
-  return e;
+export function salvar(estado: Estado): void {
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(estado));
+  } catch {
+    // ignora
+  }
 }
 
 export function limpar(): void {
-  localStorage.removeItem(KEY);
+  try {
+    localStorage.removeItem(CHAVE);
+  } catch {
+    // ignora
+  }
+}
+
+export function exportar(estado: Estado): string {
+  return JSON.stringify(estado, null, 2);
+}
+
+export function importar(json: string): Estado {
+  const parsed = JSON.parse(json) as Estado;
+  return {
+    ...estadoVazio(),
+    ...parsed,
+    recebimentos: parsed.recebimentos ?? [],
+    custosFixos: parsed.custosFixos ?? [],
+    dividas: parsed.dividas ?? [],
+    compras: parsed.compras ?? [],
+  };
+}
+
+export function validarImportacao(json: string): {
+  ok: boolean;
+  estado?: Estado;
+  erro?: string;
+} {
+  try {
+    const parsed = JSON.parse(json) as Partial<Estado>;
+    if (!parsed || typeof parsed !== 'object') {
+      return { ok: false, erro: 'Arquivo inválido.' };
+    }
+    if (typeof parsed.ano !== 'number') {
+      return { ok: false, erro: 'Campo "ano" ausente ou inválido.' };
+    }
+    if (
+      !Array.isArray(parsed.recebimentos) ||
+      !Array.isArray(parsed.custosFixos) ||
+      !Array.isArray(parsed.dividas) ||
+      !Array.isArray(parsed.compras)
+    ) {
+      return { ok: false, erro: 'Listas de cadastros ausentes ou inválidas.' };
+    }
+    const estado: Estado = {
+      ...estadoVazio(),
+      ...parsed,
+      saldoInicial: typeof parsed.saldoInicial === 'number' ? parsed.saldoInicial : 0,
+      ano: parsed.ano,
+      recebimentos: parsed.recebimentos,
+      custosFixos: parsed.custosFixos,
+      dividas: parsed.dividas,
+      compras: parsed.compras,
+    };
+    return { ok: true, estado };
+  } catch {
+    return { ok: false, erro: 'Não foi possível ler o JSON.' };
+  }
 }

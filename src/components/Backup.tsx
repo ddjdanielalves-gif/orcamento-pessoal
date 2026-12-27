@@ -27,12 +27,17 @@ export function Backup({
   function importar(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const novo = validarImportacao(String(reader.result));
+        const resultado = validarImportacao(String(reader.result));
+        if (!resultado.ok || !resultado.estado) {
+          alert(resultado.erro ?? 'Arquivo inválido.');
+          return;
+        }
         if (confirm('Substituir os dados atuais pelo backup importado?')) {
-          setEstado(novo);
+          setEstado(resultado.estado);
         }
       } catch (err) {
         alert('Arquivo inválido: ' + (err as Error).message);
@@ -47,10 +52,14 @@ export function Backup({
       <div className="card-header">
         <h3>Backup dos dados</h3>
       </div>
-      <p className="sub">Os dados ficam salvos apenas no seu navegador (localStorage).</p>
+      <p className="sub">
+        Os dados ficam salvos apenas no seu navegador (localStorage).
+      </p>
       <div className="backup-actions">
         <button className="btn" onClick={baixar}>⬇ Exportar JSON</button>
-        <button className="btn" onClick={() => fileRef.current?.click()}>⬆ Importar JSON</button>
+        <button className="btn" onClick={() => fileRef.current?.click()}>
+          ⬆ Importar JSON
+        </button>
         <input
           ref={fileRef}
           type="file"
@@ -59,7 +68,9 @@ export function Backup({
           onChange={importar}
         />
       </div>
-      <button className="btn danger full" onClick={onApagarTudo}>🗑 Apagar tudo</button>
+      <button className="btn danger full" onClick={onApagarTudo}>
+        🗑 Apagar tudo
+      </button>
     </div>
   );
 }
